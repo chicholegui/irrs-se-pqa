@@ -1,0 +1,40 @@
+# --- Dataset (never committed) ---
+data/
+*.zip
+gaming_movies_scifi_q5/
+
+# --- Heavy artifacts: indexes, embeddings, expansions, model caches ---
+indexes/
+*_index/
+index_*/
+*.faiss
+*.npy
+*.npz
+*.pt
+*.pkl
+*.parquet
+*.h5
+cache/
+expansions/
+embeddings/
+results/runs/*.res
+results/runs/*.gz
+
+# --- Python / Jupyter ---
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+
+# --- LaTeX build files ---
+report/*.aux
+report/*.log
+report/*.out
+report/*.bbl
+report/*.blg
+report/*.synctex.gz
+
+# --- OS ---
+.DS_Store

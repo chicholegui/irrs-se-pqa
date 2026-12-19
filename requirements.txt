@@ -1,0 +1,10 @@
+# Local CPU environment (TF-IDF / BM25). GPU notebooks install their own extras on Colab.
+pyterrier[java]==1.1.2
+ir_measures==0.4.3
+certifi==2026.11.20
+ipykernel==7.4.0
+matplotlib==3.11.2
+nbconvert==7.18.0
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
