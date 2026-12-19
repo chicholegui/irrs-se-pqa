@@ -32,15 +32,17 @@ Key findings (all numbers in the notebook):
 - History questions are stored as text only; their tags are known for 60.01% of them (via the query files).
 - **No link from an answer to its author** → answerer-based personalisation would need extra data.
 
-## Step 1 – `01_bm25.ipynb` (TF-IDF + BM25) – running ⏳
+## Step 1 – `01_bm25.ipynb` (TF-IDF + BM25) ✅
 
-- Persistent Terrier index in `indexes/answers_terrier/`; same preprocessing and query normalisation as the professor.
-- TF-IDF, BM25 (defaults) and BM25 tuned on val (k1 × b grid, nDCG@10); test evaluation with paired t-test;
-  top-100 runs for val/test saved to `results/runs/`.
-
-`results/results.csv` contains no results yet.
+- Persistent Terrier index in `indexes/answers_terrier/` (123 MB); same preprocessing and query normalisation as
+  the professor's notebook. Full run: ~39 min on a laptop CPU (mostly the val grid search).
+- BM25 tuned on val over k1 ∈ {0.9, 1.2, 1.5, 2.0} × b ∈ {0.3, 0.5, 0.75, 0.9} by nDCG@10 → k1=0.9, b=0.9
+  (edge of the grid; not extended – val gain over defaults is small). Grid in `results/bm25_val_tuning.csv`.
+- Test (see `results/results.csv`): BM25 tuned is best of the three and significantly better than TF-IDF on all
+  metrics; Recall@100 ≈ 0.83 is the ceiling for re-rankers of this run.
+- Top-100 runs (val + test) for all three systems in `results/runs/` (not in git).
+- Proposed first stage for re-rankers: BM25 tuned.
 
 ## Next
 
-1. Finish step 1, write its takeaways, commit the results.
-2. Prepare the GPU notebooks (02 SPLADE, 03 Doc2Query, 04 dense, 05 cross-encoders) for Colab.
+1. Prepare the GPU notebooks (02 SPLADE, 03 Doc2Query, 04 dense, 05 cross-encoders) for Colab.
