@@ -1,119 +1,118 @@
-# Proyecto IRRS – Recuperación personalizada de respuestas en SE-PQA
+# IRRS Project – Personalised Answer Retrieval on SE-PQA
 
-Proyecto de la materia *Information Retrieval and Recommender Systems* (Univ. Milano-Bicocca, prof. Marco Braga, 2026-2027).
-Los notebooks, el informe y las slides están en **inglés**; este README está en español para el equipo.
+Project for the course *Information Retrieval and Recommender Systems* (University of Milano-Bicocca,
+prof. Marco Braga, A.Y. 2026-2027).
 
-## ¿De qué se trata?
+## What is it about?
 
-Alguien publica una pregunta en StackExchange (comunidades **gaming**, **movies** y **scifi**). Entre ~300.000 respuestas
-anteriores, el sistema tiene que encontrar la que esa persona aceptó como la mejor.
+Someone posts a question on StackExchange (communities **gaming**, **movies** and **scifi**). Among ~300,000 past
+answers, the system has to find the one the asker accepted as best.
 
-1. Primero lo hacemos **sin personalizar**, con varios buscadores: BM25, SPLADE, Doc2Query, bi-encoders densos y
+1. First **without personalisation**, with several retrievers: BM25, SPLADE, Doc2Query, dense bi-encoders and
    cross-encoders.
-2. Después lo **personalizamos** con el historial de quien pregunta (sus preguntas y respuestas anteriores, sus tags)
-   y mostramos que la versión personalizada funciona mejor.
+2. Then **with personalisation**, using the asker's history (previous questions and answers, tags), and we show
+   that the personalised system beats the non-personalised one.
 
-Entregables: código, un informe de máximo 4 páginas (formato ACL) y una presentación de máximo 12 minutos.
-Las reglas completas y el plan están en [`CLAUDE.md`](CLAUDE.md), y el avance en [`PROGRESS.md`](PROGRESS.md).
+Deliverables: code, a report of max 4 pages (ACL format) and a presentation of max 12 minutes.
+Full rules and plan: [`CLAUDE.md`](CLAUDE.md). Progress: [`PROGRESS.md`](PROGRESS.md).
 
-## Estructura
+## Structure
 
 ```
 project/
-├── notebooks/            # un notebook por paso del plan
-├── data/                 # el dataset (NO está en git)
-├── indexes/              # índices de Terrier, se generan solos (NO está en git)
+├── notebooks/            # one notebook per step of the plan
+├── data/                 # the dataset (NOT in git)
+├── indexes/              # Terrier indexes, generated automatically (NOT in git)
 ├── results/
-│   ├── results.csv       # una fila por sistema, métricas en test
-│   └── runs/             # rankings top-100 de cada sistema (NO están en git)
-├── report/               # informe ACL
-├── slides/               # presentación
-├── professor_material/   # material del profesor (dataset builder, Lab 4)
-└── requirements.txt      # librerías del entorno local
+│   ├── results.csv       # one row per system, test metrics
+│   └── runs/             # top-100 rankings of each system (NOT in git)
+├── report/               # ACL report
+├── slides/               # presentation
+├── professor_material/   # professor's material (dataset builder, Lab 4)
+└── requirements.txt      # local environment
 ```
 
-## 1. Instalar el entorno (en la compu, para TF-IDF / BM25)
+## 1. Set up the environment (local, for TF-IDF / BM25)
 
-Hace falta **Python 3.12** y **Java 17 o más nuevo** (PyTerrier usa Terrier, que está escrito en Java).
-Para comprobarlo: `python3 --version` y `java -version`.
+Requires **Python 3.12** and **Java 17 or newer** (PyTerrier uses Terrier, which is written in Java).
+Check with `python3 --version` and `java -version`.
 
 ```bash
-cd project
 python3 -m venv .venv
-source .venv/bin/activate          # en Windows: .venv\Scripts\activate
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python -m ipykernel install --user --name irrs-project --display-name "IRRS project (.venv)"
 ```
 
-Después, en VS Code o Jupyter, abran el notebook y elijan el kernel **"IRRS project (.venv)"**.
+Then, in VS Code or Jupyter, open a notebook and select the kernel **"IRRS project (.venv)"**.
 
-**Mac con el Python de python.org:** si al arrancar PyTerrier aparece `CERTIFICATE_VERIFY_FAILED`, instalen el
-kernel así (los notebooks igual lo arreglan solos con `certifi`):
+**macOS with the python.org Python:** if PyTerrier fails with `CERTIFICATE_VERIFY_FAILED`, install the kernel like
+this instead (the notebooks also apply the fix themselves via `certifi`):
 
 ```bash
 python -m ipykernel install --user --name irrs-project --display-name "IRRS project (.venv)" \
   --env SSL_CERT_FILE "$(python -c 'import certifi; print(certifi.where())')"
 ```
 
-La primera vez que se inicia PyTerrier, descarga los archivos de Terrier (unos 100 MB) a `~/.pyterrier`.
+The first time PyTerrier starts, it downloads Terrier's files (about 100 MB) to `~/.pyterrier`.
 
-## 2. Poner el dataset
+## 2. Get the dataset
 
-1. Bajen `gaming_movies_scifi_q5.zip` del Google Drive del equipo.
-2. Pónganlo en `project/data/` y descomprímanlo ahí:
+1. Download `gaming_movies_scifi_q5.zip` from the team's Google Drive.
+2. Put it in `data/` and unzip it there:
 
 ```bash
-cd project/data
+cd data
 unzip gaming_movies_scifi_q5.zip
 ```
 
-Tiene que quedar así: `project/data/gaming_movies_scifi_q5/answer_collection.json`, `.../train/`, `.../val/`, `.../test/`.
+You should end up with `data/gaming_movies_scifi_q5/answer_collection.json`, `.../train/`, `.../val/`, `.../test/`.
 
-El zip pesa 289 MB (944 MB descomprimido). Para comprobar que se descargó completo:
-`shasum -a 256 gaming_movies_scifi_q5.zip` (Mac/Linux) tiene que dar
+The zip is 289 MB (944 MB unzipped). To check that the download is complete,
+`shasum -a 256 gaming_movies_scifi_q5.zip` (macOS/Linux) must print
 `0ac9316a375b63a037eef59e07f63f8a1db8b88eeb76c5fd6130ca545044d878`.
 
-El zip **no se sube a git** porque es muy pesado. Lo generamos nosotros a partir de la versión personalizada de SE-PQA
-([Zenodo 10679181](https://zenodo.org/records/10679181)) con `professor_material/pers_community.py`, usando las
-comunidades gaming, movies y scifi y un mínimo de 5 preguntas previas por usuario:
+The dataset is **not in git** (too large). We built it from the personalised version of SE-PQA
+([Zenodo 10679181](https://zenodo.org/records/10679181)) with `professor_material/pers_community.py`, keeping the
+gaming, movies and scifi communities and users with at least 5 previous questions:
 
 ```bash
-# answer_retrieval/ = answer_collection.json, question_collection.json y {train,val,test}/queries_pers.jsonl,
-# extraídos de SE-PQA.zip (Zenodo)
+# answer_retrieval/ = answer_collection.json, question_collection.json and {train,val,test}/queries_pers.jsonl,
+# extracted from SE-PQA.zip (Zenodo)
 python professor_material/pers_community.py --source data/raw/answer_retrieval \
   --output data/gaming_movies_scifi_q5 --communities gaming movies scifi --min-user-questions 5
 ```
 
-Da 303.800 respuestas, 190.406 preguntas, 3.690 usuarios y 55.617 / 2.153 / 2.492 consultas (train / val / test).
+This gives 303,800 answers, 190,406 questions, 3,690 users and 55,617 / 2,153 / 2,492 queries (train / val / test).
 
-**Google Colab** (para los notebooks que necesitan GPU): suban el zip y descomprímanlo en `/content/project/data/`:
+**Google Colab** (for the notebooks that need a GPU): upload the zip and unzip it into `/content/project/data/`:
 
 ```python
 !mkdir -p /content/project/data
 !unzip -q gaming_movies_scifi_q5.zip -d /content/project/data/
 ```
 
-## 3. Los notebooks
+## 3. Notebooks
 
-Hay que correrlos en orden, porque los notebooks posteriores usan los índices y los runs de los anteriores.
+Run them in order: later notebooks reuse the indexes and runs produced by earlier ones.
 
-| Notebook | Qué hace | Dónde se corre |
+| Notebook | What it does | Where to run it |
 |---|---|---|
-| `00_tfidf_baseline.ipynb` | Notebook original del profesor: indexa las respuestas con PyTerrier y evalúa TF-IDF. Es solo referencia. | Colab o compu |
-| `00_data_analysis.ipynb` | Analiza el dataset: qué campos hay, si hay tags, fechas e historiales, y estadísticas básicas. | Compu (CPU) |
-| `01_bm25.ipynb` | TF-IDF y BM25 sobre el mismo índice. Ajusta BM25 en val, evalúa en test y guarda los rankings top-100 que usarán los re-rankers. | Compu (CPU) |
-| `02_learned_sparse.ipynb` | SPLADE (recuperación "sparse" aprendida). *Pendiente.* | Colab (GPU) |
-| `03_doc2query.ipynb` | Expande cada respuesta con preguntas generadas por un modelo T5 y vuelve a correr BM25. *Pendiente.* | Colab (GPU) |
-| `04_dense.ipynb` | Dos bi-encoders densos con FAISS, y uno usado como re-ranker de BM25. *Pendiente.* | Colab (GPU) |
-| `05_cross_encoders.ipynb` | Dos cross-encoders que reordenan el top-100 de BM25. *Pendiente.* | Colab (GPU) |
-| `06_personalisation.ipynb` | Baseline de tags del paper y nuestro enfoque neuronal (perfil del usuario con embeddings). *Pendiente.* | Colab (GPU) |
+| `00_tfidf_baseline.ipynb` | The professor's original notebook: indexes the answers with PyTerrier and evaluates TF-IDF. Reference only. | Colab or local |
+| `00_data_analysis.ipynb` | Dataset analysis: fields, tags, timestamps, user histories, basic statistics, leakage check. | Local (CPU) |
+| `01_bm25.ipynb` | TF-IDF and BM25 on the same index. Tunes BM25 on val, evaluates on test, saves the top-100 runs used by the re-rankers. | Local (CPU) |
+| `02_learned_sparse.ipynb` | SPLADE (learned sparse retrieval). *To do.* | Colab (GPU) |
+| `03_doc2query.ipynb` | Expands each answer with queries generated by a T5 model, then BM25 again. *To do.* | Colab (GPU) |
+| `04_dense.ipynb` | Two dense bi-encoders with FAISS, and one used as a re-ranker of BM25. *To do.* | Colab (GPU) |
+| `05_cross_encoders.ipynb` | Two cross-encoders re-ranking the BM25 top-100. *To do.* | Colab (GPU) |
+| `06_personalisation.ipynb` | The paper's TAG baseline and our neural approach (user profile from embeddings). *To do.* | Colab (GPU) |
 
-**Protocolo de evaluación (igual para todos):** las 2.492 consultas de test. Los pesos y parámetros se ajustan **solo en
-val**. Las métricas son P@1, nDCG@3, nDCG@10, Recall@100 y MAP@100. La significancia se mide con un t-test pareado.
-Cada notebook agrega su fila a `results/results.csv`.
+**Evaluation protocol (identical for every system):** all 2,492 test queries; weights and hyperparameters are tuned
+**on val only**; metrics P@1, nDCG@3, nDCG@10, Recall@100 and MAP@100; significance with a paired t-test.
+Every notebook appends its rows to `results/results.csv`.
 
-## Reglas del equipo
+## Team rules
 
-- En las tablas y el informe van solo números que salieron de los notebooks. No se redondea a mano.
-- Nada de ajustar con test.
-- No se suben a git los datos, los índices, los embeddings ni los runs.
+- Tables and the report only contain numbers produced by the notebooks. No manual rounding.
+- Never tune on test.
+- Do not commit data, indexes, embeddings or runs.

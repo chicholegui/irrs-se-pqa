@@ -1,6 +1,6 @@
 # PROGRESS
 
-Project language: English (notebooks, report, slides). README for the team in Spanish.
+Project language: English (everything in the repo: README, notebooks, report, slides).
 
 ## Step 0 – Project setup (2026-12-19) ✅
 
