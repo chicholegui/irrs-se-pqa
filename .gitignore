@@ -17,8 +17,7 @@ index_*/
 cache/
 expansions/
 embeddings/
-results/runs/*.res
-results/runs/*.gz
+results/runs/*.res   # uncompressed runs; the .res.gz runs ARE committed (small, shared with Colab)
 
 # --- Python / Jupyter ---
 __pycache__/
