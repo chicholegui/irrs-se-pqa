@@ -38,3 +38,6 @@ report/*.synctex.gz
 
 # --- OS ---
 .DS_Store
+
+# --- Smoke-test copies of notebooks ---
+notebooks/_smoke_*.ipynb

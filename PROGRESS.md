@@ -22,7 +22,7 @@ Project language: English (everything in the repo: README, notebooks, report, sl
   (944 MB). Script verification: valid. Counts match the expected ones: 303,800 answers, 190,406 questions,
   3,690 users, 55,617 / 2,153 / 2,492 queries.
 - Zipped as `data/gaming_movies_scifi_q5.zip` (289 MB, SHA-256 `0ac9316a…d878`) to share via Google Drive.
-- `data/raw/` is still on disk (can be deleted to free ~4.9 GB; ask first).
+- Both zips are on the team Google Drive (`MyDrive/IRRS/`); `data/raw/` was deleted afterwards.
 
 ## Step 0c – `00_data_analysis.ipynb` ✅
 
@@ -40,9 +40,37 @@ Key findings (all numbers in the notebook):
   (edge of the grid; not extended – val gain over defaults is small). Grid in `results/bm25_val_tuning.csv`.
 - Test (see `results/results.csv`): BM25 tuned is best of the three and significantly better than TF-IDF on all
   metrics; Recall@100 ≈ 0.83 is the ceiling for re-rankers of this run.
-- Top-100 runs (val + test) for all three systems in `results/runs/` (not in git).
+- Top-100 runs (val + test) for all three systems in `results/runs/*.res.gz` (committed, used by Colab).
 - Proposed first stage for re-rankers: BM25 tuned.
+
+## Step 1b – Companion metadata (`se_pqa_metadata.zip`) ✅
+
+- Built from the original SE-PQA files (before deleting `data/raw/`): `answers_meta.csv` (answer → author, date),
+  `questions_meta.csv` (question → author, date, tags), `tags_meta.csv` (tag descriptions). 7.3 MB,
+  SHA-256 `e32d7256…977a`, on Drive next to the dataset.
+- Leakage-safe by construction: no scores, views or accepted-answer IDs. Rules in the zip's `README.txt`
+  (answerer profiles only from answers created before the query timestamp).
+- Needed by `06_personalisation` (TAG baseline and answerer features).
+
+## Step 2 – Colab notebooks 02–06 prepared ✅ (not run yet)
+
+- Shared helpers in `notebooks/irrs_common.py` (loading, runs I/O, evaluation, `results.csv` upsert).
+- Each notebook mounts Drive (`MyDrive/IRRS`), clones this repo, unzips the dataset and reads the BM25 runs from
+  `results/runs/`. Expensive artefacts (encodings, expansions, indexes, scores) are cached on Drive in shards, so a
+  disconnected session resumes. `SMOKE_TEST = True` runs a tiny subset in a few minutes.
+- All five notebooks passed a CPU smoke test locally (tiny subsets; numbers not meaningful, not reported).
+- MonoT5 is loaded from the Hugging Face safetensors revision (`refs/pr/1`) because recent torch refuses the
+  legacy `.bin` weights.
+
+| Notebook | Owner | Systems |
+|---|---|---|
+| 02_learned_sparse | Gabriel | SPLADE (cocondenser-ensembledistil) |
+| 03_doc2query | Gabriel | Doc2Query-T5 expansion + BM25 |
+| 04_dense | TBD | MiniLM / mpnet bi-encoders, full retrieval and BM25 re-ranking |
+| 05_cross_encoders | TBD | MiniLM cross-encoder, MonoT5-base re-ranking BM25 top-100 |
+| 06_personalisation | TBD | TAG baseline, asker/answerer neural features, λ tuned on val |
 
 ## Next
 
-1. Prepare the GPU notebooks (02 SPLADE, 03 Doc2Query, 04 dense, 05 cross-encoders) for Colab.
+1. Run 02–06 on Colab with GPU (`SMOKE_TEST = False`), commit the outputs and update `results/results.csv`.
+2. Report and slides.
