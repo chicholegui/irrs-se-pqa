@@ -70,7 +70,21 @@ Key findings (all numbers in the notebook):
 | 05_cross_encoders | TBD | MiniLM cross-encoder, MonoT5-base re-ranking BM25 top-100 |
 | 06_personalisation | TBD | TAG baseline, asker/answerer neural features, λ tuned on val |
 
+## Step 3 – SPLADE run on Colab (`02_learned_sparse.ipynb`) ✅
+
+- Colab T4. Smoke test passed, then full run: 303,800 answers encoded in 16 shards (~85 min), Terrier index
+  3.2 min, retrieval ~24 min (val) + ~27 min (test) – Terrier scores SPLADE's long expanded queries on one CPU thread.
+- Test, SPLADE vs BM25 tuned (paired t-test, 2,492 queries): P@1 0.4518 vs 0.4482 (p=0.69), nDCG@3 0.5305 vs
+  0.5240 (p=0.40), nDCG@10 0.5741 vs 0.5656 (p=0.21), Recall@100 0.8483 vs 0.8319 (**p=0.012**), MAP@100 0.5385 vs
+  0.5316 (p=0.32). Small gains everywhere, significant only for Recall@100 → candidate first stage for re-rankers.
+- On val SPLADE is slightly below BM25 tuned on everything except Recall@100 (0.8360 vs 0.8337).
+- Row added to `results/results.csv`; runs in `results/runs/{val,test}_splade_cocondenser_ensembledistil.res.gz`.
+- Bug found and fixed in 02, 03 and 04: the local Colab index (`/content/...`) had the same name in smoke and full
+  mode, so a full run after a smoke test in the same session would silently reuse the small index. The local
+  index now has a `_smoke` suffix in smoke mode, and 02/03 assert that the index holds every answer. (For this run
+  the smoke index was deleted by hand before the full run; the index above has 303,800 answers.)
+
 ## Next
 
-1. Run 02–06 on Colab with GPU (`SMOKE_TEST = False`), commit the outputs and update `results/results.csv`.
+1. Run 03–06 on Colab with GPU (`SMOKE_TEST = False`), commit the outputs and update `results/results.csv`.
 2. Report and slides.
